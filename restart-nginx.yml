@@ -1,0 +1,28 @@
+
+---
+- name: Restart Nginx service
+  hosts: nginx
+  tasks:
+    - name: Check if Nginx is running
+      command: docker inspect -f '{{.State.Status}}' nginx
+      register: nginx_status
+      changed_when: false
+
+    - name: Print current status
+      debug:
+        msg: "Current Nginx status: {{ nginx_status.stdout }}"
+
+    - name: Restart Nginx container
+      command: docker restart nginx
+      when: nginx_status.stdout != "running"
+
+    - name: Verify Nginx is running
+      command: docker inspect -f '{{.State.Status}}' nginx
+      register: new_status
+      until: new_status.stdout == "running"
+      retries: 5
+      delay: 5
+
+    - name: Print final status
+      debug:
+        msg: "Nginx status after restart: {{ new_status.stdout }}"
